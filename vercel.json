@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/blooket-reveal.js",
+      "destination": "/public/blooket-reveal.js"
+    }
+  ]
+}
