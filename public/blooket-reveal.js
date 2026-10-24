@@ -1,49 +1,13 @@
-/* Blooket Study Helper — user-provided answer bank only */
-(() => {
-  const ID = 'bm-bshow', PANEL = 'bm-study-panel', STORE = 'bm-study-bank-v1';
-  if (document.getElementById(ID)) return;
-  const css = document.createElement('style');
-  css.textContent = `
-#bm-bshow{position:fixed;top:50%;right:18px;transform:translateY(-50%);width:42px;height:42px;border:0;border-radius:50%;background:#777;color:#eee;opacity:.7;z-index:2147483646;cursor:pointer;font:20px sans-serif;box-shadow:0 2px 8px #0003;touch-action:none}
-#bm-bshow:hover,#bm-bshow:focus-visible{opacity:1}
-#bm-study-panel{position:fixed;right:18px;top:calc(50% + 32px);z-index:2147483647;width:min(350px,calc(100vw - 36px));max-height:65vh;overflow:auto;background:#f8f8f8;color:#222;border:1px solid #aaa;border-radius:12px;padding:14px;box-shadow:0 8px 24px #0004;font:14px/1.5 system-ui,sans-serif}
-#bm-study-panel *{box-sizing:border-box}#bm-study-panel textarea,#bm-study-panel input{width:100%;margin:6px 0;padding:8px;border:1px solid #aaa;border-radius:6px;background:white;color:#222;font:inherit}
-#bm-study-panel textarea{min-height:110px;resize:vertical}#bm-study-panel button{padding:7px 10px;margin:3px;border:1px solid #888;border-radius:6px;background:#eee;color:#222;cursor:pointer}
-#bm-study-panel .bm-entry{padding:8px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}#bm-study-panel .bm-answer{font-weight:700;color:#226644}
-`;
-  document.head.appendChild(css);
-  const btn = document.createElement('button');
-  btn.id = ID; btn.type = 'button'; btn.textContent = '👁'; btn.title = 'Mở bảng ôn tập'; btn.setAttribute('aria-label','Mở bảng ôn tập');
-  const panel = document.createElement('section');
-  panel.id = PANEL; panel.hidden = true;
-  panel.setAttribute('aria-label','Bảng đáp án ôn tập');
-  panel.innerHTML = '<strong>Bảng ôn tập</strong><p>Nhập câu hỏi và đáp án của bạn, mỗi dòng theo mẫu: Câu hỏi | Đáp án</p><textarea aria-label="Bộ câu hỏi" placeholder="Thủ đô Việt Nam? | Hà Nội"></textarea><div><button type="button" data-action="save">Lưu</button><button type="button" data-action="close">Đóng</button></div><input aria-label="Tìm câu hỏi" placeholder="Tìm câu hỏi..."><div data-results></div>';
-  const textarea = panel.querySelector('textarea'), search = panel.querySelector('input'), results = panel.querySelector('[data-results]');
-  try { textarea.value = localStorage.getItem(STORE) || ''; } catch (_) {}
-  function render() {
-    results.replaceChildren();
-    const q = search.value.trim().toLocaleLowerCase();
-    const rows = textarea.value.split(/\r?\n/).map(line => {
-      const p = line.indexOf('|'); return p < 0 ? null : [line.slice(0,p).trim(),line.slice(p+1).trim()];
-    }).filter(x => x && x[0] && x[1] && (!q || x[0].toLocaleLowerCase().includes(q))).slice(0,100);
-    if (!rows.length) { results.textContent = 'Không có câu hỏi phù hợp.'; return; }
-    rows.forEach(([question,answer]) => {
-      const item = document.createElement('div'); item.className='bm-entry';
-      const title=document.createElement('div'); title.textContent=question;
-      const ans=document.createElement('div'); ans.className='bm-answer'; ans.textContent=answer;
-      item.append(title,ans); results.appendChild(item);
-    });
-  }
-  btn.addEventListener('click', () => { panel.hidden = !panel.hidden; if (!panel.hidden) render(); });
-  panel.addEventListener('click', e => {
-    const action=e.target.dataset.action;
-    if (action==='close') panel.hidden=true;
-    if (action==='save') {
-      try { localStorage.setItem(STORE,textarea.value); alert('Đã lưu bộ câu hỏi trên trình duyệt này.'); }
-      catch (_) { alert('Không thể lưu trên trình duyệt này.'); }
-      render();
-    }
-  });
-  search.addEventListener('input',render);
-  document.body.append(btn,panel);
-})();
+/* Study quiz helper: read visible question and options; Gemini on own origin. */
+(()=>{const ID='bm-bshow',PID='bm-ai-panel';if(document.getElementById(ID))return;
+const b=document.createElement('button');b.id=ID;b.textContent='👁';b.style.cssText='position:fixed;top:45%;right:12px;z-index:2147483646;background:#777;color:white;border:0;border-radius:50%;width:44px;height:44px;opacity:.75;font:22px system-ui';
+const p=document.createElement('div');p.id=PID;p.style.cssText='display:none;position:fixed;top:52%;right:12px;width:min(340px,85vw);max-height:65vh;overflow:auto;z-index:2147483647;background:#fafafa;color:#222;border:1px solid #999;border-radius:12px;padding:12px;font:14px system-ui;box-shadow:0 3px 16px #0005';
+const msg=document.createElement('div'),go=document.createElement('button');go.textContent='Mở Gemini để phân tích';go.style.cssText='padding:8px;background:#777;color:white;border:0;border-radius:7px;margin-top:8px';p.append(msg,go);
+function read(){const visible=e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>0&&r.height>0&&s.visibility!=='hidden'&&s.display!=='none'};
+const nodes=[...document.querySelectorAll('h1,h2,h3,[class*="question"],[class*="Question"],[class*="answer"],[class*="Answer"],button')].filter(visible);
+const clean=e=>(e.innerText||e.textContent||'').trim().replace(/\s+/g,' ').slice(0,400);
+const lines=[...new Set(nodes.map(clean).filter(x=>x.length>1&&x.length<400))];
+const question=lines.find(x=>x.endsWith('?'))||lines.find(x=>x.length>18)||'';
+const choices=lines.filter(x=>x!==question&&x.length<160&&!/^(next|skip|submit|play|continue)$/i.test(x)).slice(0,8);
+return {question,choices};}
+b.onclick=()=>{p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='none')return;const data=read();msg.textContent=data.question?'Câu hỏi: '+data.question+'\nLựa chọn: '+data.choices.join(' | '):'Chưa tìm được câu hỏi dạng chữ trên màn hình.';go.onclick=()=>{if(!data.question)return;const url='https://blootket.vercel.app/?q='+encodeURIComponent(data.question)+'&c='+encodeURIComponent(data.choices.join('\n'));window.open(url,'_blank','noopener')}};document.body.append(b,p)})();
