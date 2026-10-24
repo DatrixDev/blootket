@@ -5,7 +5,8 @@
   const style=document.createElement('style');
   style.textContent = `
 #bm-bshow{
-  position:fixed;bottom:24px;right:24px;width:58px;height:58px;
+  position:fixed;top:50%;right:24px;width:58px;height:58px;
+  transform:translateY(-50%);
   border-radius:50%;background:linear-gradient(135deg,hsl(200,70%,55%),hsl(220,80%,60%));
   color:#fff;font-size:1.5rem;font-weight:600;border:none;cursor:pointer;
   z-index:9999;display:flex;align-items:center;justify-content:center;
